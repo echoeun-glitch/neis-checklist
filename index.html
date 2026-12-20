@@ -69,16 +69,16 @@
 <footer>체크 기록은 이 브라우저에만 저장되며 다른 사람에게 보이지 않습니다 · tr.glitch</footer>
 
 <script>
-/* ===== 설정: 시트 ID와 탭 이름 (시트에서 탭 이름을 바꾸면 여기도 같이 바꿔 주세요) ===== */
+/* ===== 설정: 시트 ID와 탭 목록 (gid는 시트 주소 끝 #gid= 숫자. 탭을 추가하면 여기에도 한 줄 추가) ===== */
 const SHEET_ID = "19hQ57YnfEtyLFqy8ciY-98B9CdLfQLauRMeapnK9xR0";
 const TABS = [
-  {name:"1.주소연계"},
-  {name:"2.생활기록부(1학기)"},
-  {name:"3.생활기록부(2학기)"},
-  {name:"4.반배정 및 진급"},
-  {name:"5.졸업"},
-  {name:"6.방학전에 해야할 일"},
-  {name:"7.각종양식", forms:true}
+  {name:"1.주소연계", gid:0},
+  {name:"2.생활기록부(1학기)", gid:1},
+  {name:"3.생활기록부(2학기)", gid:2},
+  {name:"4.반배정 및 진급", gid:3},
+  {name:"5.졸업", gid:4},
+  {name:"6.방학전에 해야할 일", gid:5},
+  {name:"7.각종양식", gid:6, forms:true}
 ];
 /* ====================================================================== */
 
@@ -108,13 +108,13 @@ function parseCSV(text){
 }
 
 async function fetchTab(tab){
-  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=0&sheet=${encodeURIComponent(tab.name)}&t=${Date.now()}`;
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${tab.gid}&t=${Date.now()}`;
   const res = await fetch(url);
   if(!res.ok) throw new Error(res.status);
   const text = await res.text();
   if(text.trim().startsWith("<")) throw new Error("not shared");
   const rows = parseCSV(text);
-  const notice = (rows[0]||[]).join("").trim();
+  const notice = (rows[0]||[]).join("\n").trim();
   const body = rows.slice(2);
   let items;
   if(tab.forms){
