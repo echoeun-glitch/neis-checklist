@@ -51,6 +51,27 @@
       border-radius:6px;padding:6px 12px}
   .dl:hover{opacity:.88}
   .dl.off{background:#ddd;color:#888;pointer-events:none}
+
+  .thead,.row{display:grid;grid-template-columns:44px minmax(140px,1.2fr) minmax(180px,2fr) 90px minmax(120px,1.2fr);gap:0 12px;align-items:start}
+  .thead{background:var(--navy);color:#fff;font-size:13px;font-weight:700;padding:9px 16px}
+  .thead span:first-child,.thead span:nth-child(4){text-align:center}
+  .row{padding:12px 16px;border-top:1px solid var(--line);cursor:pointer}
+  .row:first-of-type{border-top:0}
+  .row input{width:20px;height:20px;margin:1px auto 0;display:block;accent-color:var(--pink-deep);cursor:pointer}
+  .row .c-task{font-weight:600}
+  .row .c-detail{font-size:14px;color:#444;white-space:pre-wrap;word-break:break-word}
+  .row .c-due{font-size:13px;color:var(--pink-deep);font-weight:600;text-align:center}
+  .row .c-memo{font-size:13px;color:#777;white-space:pre-wrap;word-break:break-word}
+  .row .lbl{display:none}
+  .row.done .c-task,.row.done .c-detail,.row.done .c-due,.row.done .c-memo{color:#aaa;text-decoration:line-through}
+  @media (max-width:680px){
+    .thead{display:none}
+    .row{grid-template-columns:32px 1fr;gap:2px 10px}
+    .row > :not(:first-child){grid-column:2}
+    .row .c-due{text-align:left}
+    .row .lbl{display:inline;color:#999;font-weight:400;font-size:12px;margin-right:6px;text-decoration:none}
+    .row .empty-cell{display:none}
+  }
   .empty,.msg{padding:28px 16px;text-align:center;color:var(--muted)}
   .msg.err{color:#b3261e}
   a{color:var(--navy)}
@@ -200,15 +221,15 @@ function render(failed){
       html+=`<div class="progress"><span>${c.done} / ${c.total} 완료</span><div class="bar"><i style="width:${pct}%"></i></div>
              <button class="reset" id="reset">이 탭 체크 초기화</button></div>`;
     }
+    const cell=(cls,lbl,v,html)=>`<div class="${cls}${v?"":" empty-cell"}"><span class="lbl">${lbl}</span>${v?html:""}</div>`;
     html+= c.total
-      ? `<div class="list">`+d.items.map(x=>`
-          <label class="item${checks[x.key]?" done":""}">
+      ? `<div class="list"><div class="thead"><span>완료</span><span>업무</span><span>세부 내용</span><span>기한</span><span>메모</span></div>`+d.items.map(x=>`
+          <label class="row${checks[x.key]?" done":""}">
             <input type="checkbox" data-key="${esc(x.key)}" ${checks[x.key]?"checked":""}>
-            <div class="body">
-              <div class="title">${esc(x.task)}${x.due?`<span class="due">${esc(x.due)}</span>`:""}</div>
-              ${x.detail?`<div class="detail">${linkify(x.detail)}</div>`:""}
-              ${x.memo?`<div class="memo">${linkify(x.memo)}</div>`:""}
-            </div>
+            <div class="c-task">${esc(x.task)}</div>
+            ${cell("c-detail","세부 내용",x.detail,linkify(x.detail))}
+            ${cell("c-due","기한",x.due,esc(x.due))}
+            ${cell("c-memo","메모",x.memo,linkify(x.memo))}
           </label>`).join("")+`</div>`
       : `<div class="list"><div class="empty">아직 등록된 업무가 없습니다.</div></div>`;
   }
@@ -216,7 +237,7 @@ function render(failed){
   main.querySelectorAll("input[data-key]").forEach(cb=>cb.onchange=()=>{
     if(cb.checked) checks[cb.dataset.key]=1; else delete checks[cb.dataset.key];
     save(STORE_KEY, checks);
-    cb.closest(".item").classList.toggle("done", cb.checked);
+    cb.closest(".row").classList.toggle("done", cb.checked);
     renderTabs();
     const c=counts(tab), p=main.querySelector(".progress");
     if(p){ p.querySelector("span").textContent=`${c.done} / ${c.total} 완료`;
