@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>2026학년도 나이스·생활기록부 업무 안내</title>
+<style>
+  :root{
+    --navy:#1f3864; --pink:#fef3f6; --pink-line:#f6cfdc; --pink-deep:#d9668f;
+    --text:#222; --muted:#888; --line:#e6e6e6; --bg:#fafafa; --card:#fff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",Arial,sans-serif;
+       background:var(--bg);color:var(--text);line-height:1.5}
+  header{background:var(--navy);color:#fff;padding:18px 20px 0}
+  .head-row{display:flex;align-items:center;gap:12px;max-width:980px;margin:0 auto}
+  h1{font-size:19px;margin:0;flex:1}
+  .refresh{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;
+           border-radius:6px;padding:5px 10px;font-size:13px;cursor:pointer}
+  .refresh:hover{background:rgba(255,255,255,.12)}
+  nav{max-width:980px;margin:14px auto 0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+  nav::-webkit-scrollbar{display:none}
+  nav button{flex:none;background:rgba(255,255,255,.1);color:#dfe5f0;border:0;
+             border-radius:8px 8px 0 0;padding:9px 14px;font-size:14px;cursor:pointer;white-space:nowrap}
+  nav button.on{background:var(--bg);color:var(--navy);font-weight:700}
+  nav .cnt{font-size:12px;opacity:.75;margin-left:4px}
+  main{max-width:980px;margin:0 auto;padding:18px 20px 40px}
+  .notice{background:var(--pink);border:1px solid var(--pink-line);border-radius:10px;
+          padding:14px 16px;margin-bottom:16px;white-space:pre-wrap;max-width:620px}
+  .notice b{display:block;margin-bottom:4px}
+  .progress{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:14px;color:#555}
+  .bar{flex:1;max-width:240px;height:8px;background:#eee;border-radius:4px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--pink-deep);transition:width .2s}
+  .reset{margin-left:auto;background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer;text-decoration:underline}
+  .list{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .item{display:flex;gap:12px;padding:13px 16px;border-top:1px solid var(--line);align-items:flex-start}
+  .item:first-child{border-top:0}
+  .item input{width:20px;height:20px;margin-top:2px;accent-color:var(--pink-deep);flex:none;cursor:pointer}
+  .body{flex:1;min-width:0}
+  .title{font-weight:600;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+  .due{font-size:12px;font-weight:600;color:var(--pink-deep);background:var(--pink);
+       border-radius:10px;padding:1px 8px}
+  .detail{font-size:14px;color:#444;margin-top:3px;white-space:pre-wrap;word-break:break-word}
+  .memo{font-size:13px;color:var(--muted);margin-top:3px;white-space:pre-wrap}
+  .item.done .title,.item.done .detail,.item.done .memo{color:#aaa;text-decoration:line-through}
+  .item.done .due{background:#f2f2f2;color:#aaa}
+  .form{display:flex;gap:12px;padding:13px 16px;border-top:1px solid var(--line);align-items:center}
+  .form:first-child{border-top:0}
+  .dl{flex:none;background:var(--navy);color:#fff;text-decoration:none;font-size:13px;
+      border-radius:6px;padding:6px 12px}
+  .dl:hover{opacity:.88}
+  .dl.off{background:#ddd;color:#888;pointer-events:none}
+  .empty,.msg{padding:28px 16px;text-align:center;color:var(--muted)}
+  .msg.err{color:#b3261e}
+  a{color:var(--navy)}
+  footer{text-align:center;font-size:12px;color:#aaa;padding:0 0 24px}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-row">
+    <h1>2026학년도 나이스·생활기록부 업무 안내</h1>
+    <button class="refresh" id="refresh" title="최신 안내 불러오기">새로고침</button>
+  </div>
+  <nav id="tabs"></nav>
+</header>
+<main id="main"><div class="msg">불러오는 중…</div></main>
+<footer>체크 기록은 이 브라우저에만 저장되며 다른 사람에게 보이지 않습니다 · tr.glitch</footer>
+
+<script>
+/* ===== 설정: 시트 ID와 탭 이름 (시트에서 탭 이름을 바꾸면 여기도 같이 바꿔 주세요) ===== */
+const SHEET_ID = "19hQ57YnfEtyLFqy8ciY-98B9CdLfQLauRMeapnK9xR0";
+const TABS = [
+  {name:"1.주소연계"},
+  {name:"2.생활기록부(1학기)"},
+  {name:"3.생활기록부(2학기)"},
+  {name:"4.반배정 및 진급"},
+  {name:"5.졸업"},
+  {name:"6.방학전에 해야할 일"},
+  {name:"7.각종양식", forms:true}
+];
+/* ====================================================================== */
+
+const STORE_KEY = "neis-checklist-2026";
+const CACHE_KEY = "neis-checklist-2026-cache";
+let checks = load(STORE_KEY, {});
+let data = load(CACHE_KEY, {});
+let current = 0;
+
+function load(k, d){ try{ return JSON.parse(localStorage.getItem(k)) || d; }catch(e){ return d; } }
+function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+
+function parseCSV(text){
+  const rows=[]; let row=[], cell="", q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){cell+='"';i++;} else q=false; }
+      else cell+=c;
+    }else if(c==='"') q=true;
+    else if(c===','){ row.push(cell); cell=""; }
+    else if(c==='\n'){ row.push(cell); rows.push(row); row=[]; cell=""; }
+    else if(c!=='\r') cell+=c;
+  }
+  if(cell!=="" || row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+
+async function fetchTab(tab){
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=0&sheet=${encodeURIComponent(tab.name)}&t=${Date.now()}`;
+  const res = await fetch(url);
+  if(!res.ok) throw new Error(res.status);
+  const text = await res.text();
+  if(text.trim().startsWith("<")) throw new Error("not shared");
+  const rows = parseCSV(text);
+  const notice = (rows[0]||[]).join("").trim();
+  const body = rows.slice(2);
+  let items;
+  if(tab.forms){
+    items = body.map(r=>({name:(r[0]||"").trim(), use:(r[1]||"").trim(), link:(r[2]||"").trim(), note:(r[3]||"").trim()}))
+                .filter(x=>x.name);
+  }else{
+    const seen={};
+    items = body.map(r=>({task:(r[1]||"").trim(), detail:(r[2]||"").trim(), due:(r[3]||"").trim(), memo:(r[4]||"").trim()}))
+                .filter(x=>x.task)
+                .map(x=>{ const n=(seen[x.task]=(seen[x.task]||0)+1); x.key=tab.name+"|"+x.task+"|"+n; return x; });
+  }
+  return {notice, items};
+}
+
+async function loadAll(){
+  const btn=document.getElementById("refresh");
+  btn.disabled=true; btn.textContent="불러오는 중";
+  let failed=false;
+  await Promise.all(TABS.map(async t=>{
+    try{ data[t.name]=await fetchTab(t); }catch(e){ failed=true; }
+  }));
+  save(CACHE_KEY, data);
+  btn.disabled=false; btn.textContent="새로고침";
+  renderTabs(); render(failed);
+}
+
+function esc(s){ return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function linkify(s){ return esc(s).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>'); }
+
+function downloadUrl(link){
+  const m = link.match(/drive\.google\.com\/file\/d\/([^/?#]+)/) || link.match(/[?&]id=([^&#]+)/);
+  if(m && /drive\.google\.com/.test(link)) return `https://drive.google.com/uc?export=download&id=${m[1]}`;
+  return link;
+}
+
+function counts(tab){
+  const d=data[tab.name]; if(!d||tab.forms) return null;
+  const done=d.items.filter(x=>checks[x.key]).length;
+  return {done,total:d.items.length};
+}
+
+function renderTabs(){
+  const nav=document.getElementById("tabs");
+  nav.innerHTML="";
+  TABS.forEach((t,i)=>{
+    const b=document.createElement("button");
+    const c=counts(t);
+    b.className=i===current?"on":"";
+    b.innerHTML=esc(t.name)+(c&&c.total?`<span class="cnt">${c.done}/${c.total}</span>`:"");
+    b.onclick=()=>{ current=i; renderTabs(); render(); };
+    nav.appendChild(b);
+  });
+}
+
+function render(failed){
+  const tab=TABS[current], d=data[tab.name], main=document.getElementById("main");
+  if(!d){
+    main.innerHTML=`<div class="msg err">안내를 불러오지 못했습니다.<br>시트가 "링크가 있는 모든 사용자: 뷰어"로 공유되어 있는지 확인해 주세요.</div>`;
+    return;
+  }
+  let html="";
+  if(failed) html+=`<div class="msg err" style="padding:8px 0 14px">최신 내용을 불러오지 못해 마지막으로 저장된 안내를 보여 드립니다.</div>`;
+  if(d.notice && d.notice!=="업무 안내"){
+    const txt=d.notice.replace(/^업무 안내\s*/,"");
+    html+=`<div class="notice"><b>업무 안내</b>${linkify(txt)}</div>`;
+  }
+  if(tab.forms){
+    html+= d.items.length
+      ? `<div class="list">`+d.items.map(f=>`
+          <div class="form">
+            <div class="body">
+              <div class="title">${esc(f.name)}</div>
+              ${f.use?`<div class="detail">${linkify(f.use)}</div>`:""}
+              ${f.note?`<div class="memo">${linkify(f.note)}</div>`:""}
+            </div>
+            <a class="dl${f.link?"":" off"}" href="${f.link?esc(downloadUrl(f.link)):"#"}" target="_blank" rel="noopener">${f.link?"내려받기":"준비 중"}</a>
+          </div>`).join("")+`</div>`
+      : `<div class="list"><div class="empty">아직 등록된 양식이 없습니다.</div></div>`;
+  }else{
+    const c=counts(tab);
+    if(c.total){
+      const pct=Math.round(c.done/c.total*100);
+      html+=`<div class="progress"><span>${c.done} / ${c.total} 완료</span><div class="bar"><i style="width:${pct}%"></i></div>
+             <button class="reset" id="reset">이 탭 체크 초기화</button></div>`;
+    }
+    html+= c.total
+      ? `<div class="list">`+d.items.map(x=>`
+          <label class="item${checks[x.key]?" done":""}">
+            <input type="checkbox" data-key="${esc(x.key)}" ${checks[x.key]?"checked":""}>
+            <div class="body">
+              <div class="title">${esc(x.task)}${x.due?`<span class="due">${esc(x.due)}</span>`:""}</div>
+              ${x.detail?`<div class="detail">${linkify(x.detail)}</div>`:""}
+              ${x.memo?`<div class="memo">${linkify(x.memo)}</div>`:""}
+            </div>
+          </label>`).join("")+`</div>`
+      : `<div class="list"><div class="empty">아직 등록된 업무가 없습니다.</div></div>`;
+  }
+  main.innerHTML=html;
+  main.querySelectorAll("input[data-key]").forEach(cb=>cb.onchange=()=>{
+    if(cb.checked) checks[cb.dataset.key]=1; else delete checks[cb.dataset.key];
+    save(STORE_KEY, checks);
+    cb.closest(".item").classList.toggle("done", cb.checked);
+    renderTabs();
+    const c=counts(tab), p=main.querySelector(".progress");
+    if(p){ p.querySelector("span").textContent=`${c.done} / ${c.total} 완료`;
+           p.querySelector(".bar i").style.width=Math.round(c.done/c.total*100)+"%"; }
+  });
+  const r=document.getElementById("reset");
+  if(r) r.onclick=()=>{
+    if(!confirm(`'${tab.name}' 탭의 체크를 모두 지울까요?`)) return;
+    d.items.forEach(x=>delete checks[x.key]); save(STORE_KEY, checks); renderTabs(); render();
+  };
+}
+
+document.getElementById("refresh").onclick=loadAll;
+renderTabs();
+if(Object.keys(data).length) render();
+loadAll();
+</script>
+</body>
+</html>
